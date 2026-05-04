@@ -39,7 +39,7 @@ YAML_SCHEMA = Map({
 
             "table": Str(),
             "key_column": Str(),
-            "response_time_column": Str(),
+            Optional("response_time_column"): Str(),
             Optional("timezone"): Str(),
             Optional("allow_resubmit"): Bool(),
 
@@ -291,9 +291,14 @@ def fill_form(name: str, key: str):
     header_html = markdown(header_markdown_expanded, extensions=["extra"])
 
     allow_resubmit = form_config.get("allow_resubmit", False)
+    response_time_column = form_config.get("response_time_column")
+    previously_responded = (
+        response_time_column is not None
+        and row[response_time_column] is not None
+    )
 
     if request.method == "GET":
-        if row[form_config["response_time_column"]] is not None:
+        if previously_responded:
             if allow_resubmit:
                 flash("Your response has previously been recorded. "
                       "You may update your submission below.")
@@ -313,7 +318,7 @@ def fill_form(name: str, key: str):
         return Response(html)
 
     elif request.method == "POST":
-        if not allow_resubmit and row[form_config["response_time_column"]] is not None:
+        if not allow_resubmit and previously_responded:
             return respond_with_message(
                 jinja_env,
                 "Your response has previously been submitted. "
@@ -341,8 +346,9 @@ def fill_form(name: str, key: str):
         # }}}
 
         row_updates = {
-                form_config["response_time_column"]: time(),
         }
+        if response_time_column is not None:
+            row_updates[response_time_column] = time()
         row_updates.update(user_input)
 
         grist_client.patch_records(form_config["table"], [(row_id, row_updates)])
