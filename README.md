@@ -6,6 +6,11 @@ being that this focuses on adding data to an existing row, whereas Grist's
 built-in forms appear to focus on adding new rows. Accordingly, this can
 show data existing in the row to the user, to help them answer.
 
+It is a Flask app that serves public URLs of the form `https://HOSTNAME/form/NAME/KEY`,
+rendering HTML forms based on a template (identified by `NAME`),
+populated from an existing row (identified by `KEY`), and writing changes
+back through the Grist REST API.
+
 - Forms are configured in a YAML file. See [`config.yml`](config.yml)
   for an example. 
 - Multiple forms can be configured by `NAME`, 
@@ -38,9 +43,14 @@ e.g. `.secrets/api-key`.
 
 1. Customize the form configuration in your `config.yml`.
 
-To run, first run `uv sync` (see [uv
-docs](https://docs.astral.sh/uv/)), then run `dev.sh`. Generalize/deploy
-from there.
+
+## Development
+
+To run, first run `uv sync` (see [uv docs](https://docs.astral.sh/uv/)), then run `./dev.sh`.
+
+Go to `http://127.0.0.1:5000/form/NAME/KEY` where `NAME` matches a form name in your `config.yml` (e.g. `example-form`) and `KEY` is an existing value in the `key_column` of your configured table, and you should see the form. Fill it out and submit, and you should see the changes reflected in Grist.
+
+Generalize/deploy from there.
 
 ## UWSGI config for deployment
 

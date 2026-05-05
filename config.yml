@@ -1,164 +1,54 @@
+# Example form configuration
+# Would render forms at URLs like https://HOSTNAME/form/example-form/KEY, where KEY is the value
+# in the "PublicKey" column of "ExampleTable".
+# The form header would use other columns ("FullName", "MeetingAt") to customize the message,
+# and update the "Confirmed" and "Notes" columns when submitted.
+
 forms:
-  conflict:
-    grist_root_url:  https://scicomp-grist.cs.illinois.edu
-    grist_api_key_file: /home/andreas/.grist-uiuc-api-key
-    grist_doc_id: s7VzXiAHXbwgivucYprb6z
+  example-form:
+    # Optional: defaults from env vars GRIST_ROOT_URL, GRIST_API_KEY_FILE, GRIST_DOC_ID
+    grist_root_url: https://docs.getgrist.com
+    grist_api_key_file: .secrets/api-key
+    grist_doc_id: REPLACE_WITH_DOC_ID
 
-    table: Conflict_reports
-    key_column: "Key"
-    response_time_column: "Responded"
+    # Required: where to read/update records.
+    table: ExampleTable
+    key_column: "PublicKey"
 
+    # Optional: if present, the app stores the submission time here and can block or allow resubmission based on it.
+    response_time_column: "SubmittedAt"
+    timezone: UTC
+    allow_resubmit: false
+
+    # Header is Markdown + Jinja, rendered with row fields in scope.
     header_markdown: |
-      # Conflict of Interest for Academic Integrity Hearing
+      # Response Form
 
-      {% if Request_type == "Direct" %}
-      Dear **{{ Full_name_NetID }}**,
+      Hello **{{ FullName or "there" }}**.
 
-      Please indicate whether you have a conflict of interest
-      {%- elif Request_type == "Department" %}
-      Dear Steve,
-
-      Please indicate whether **{{ Full_name_NetID }}** has a conflict of interest
-      {%- else -%}
-      ??? Unexpected request type. Please contact [Andreas](mailto:andreask@illinois.edu).
-      {%- endif %}
-      with the appellant(s) **{{ Appellants }}** for
-      [FAIR case {{ Case_ID }}]({{ Case_URL }}).
-
-      {% if Request_type == "Direct" %}
-      <div class="card mb-3" markdown="block">
-      <div class="card-header">
-        <h5 class="card-title dropdown-toggle">
-        <a class="text-decoration-none link-dark"
-        data-bs-toggle="collapse" href="#conflict-explainer" aria-expanded="false" aria-controls="conflict-explainer">
-        What is a conflict of interest?
-        </a>
-        </h5>
-      </div>
-
-      <div id="conflict-explainer" class="collapse" markdown="block">
-        <div class="card-body" markdown="block">
-        The following are examples of conflicts of interest:
-
-        - You know them well through either personal or university activities.
-        - They are in a class that you are currently teaching.
-        - You are working with them on a project.
-        - You have in the past pursued a FAIR (or other disciplinary) case
-          against them.
-
-        The following is not a conflict of interest:
-
-        - They were in a class you have taught in the past, and they
-          have already been assigned their final grade.
-      
-        When in doubt, please [ask](mailto:andreask@illinois.edu),
-        or feel free to assume a conflict exists.
-
-        </div>
-      </div>
-      </div>
+      {% if MeetingAt %}
+      Meeting: {{ MeetingAt | format_timestamp("%Y-%m-%d %H:%M") }}
       {% endif %}
 
-    # Optional, only effective if both are provided.
-    notify_from: andreask@illinois.edu
-    notify_to: andreask@illinois.edu
+      Please confirm and submit your answers.
 
-    notify_if: Have_conflict or Comment
-    notify_subject: >
-      {% if Have_conflict %}
-        {{ Full_name_NetID }} has a conflict for FAIR{{ Case_ID }}
-      {% else %}
-        {{ Full_name_NetID }} has a comment for FAIR{{ Case_ID }}
-      {% endif %}
-
+    # Optional email notifications (enabled only if both notify_from and notify_to exist).
+    notify_from: no-reply@example.com
+    notify_to: ops@example.com
+    notify_if: Confirmed or Notes
+    notify_subject: "Form response for {{ PublicKey }}"
     notify_email: |
+      Key: {{ PublicKey }}
+      Confirmed: {{ Confirmed }}
+      Notes: {{ Notes }}
 
-      Dear notification recipient,
-
-      {{ Full_name_NetID }} has responded to the conflict poll for FAIR{{ Case_ID }},
-      with the following data:
-
-      Have conflict: {{ Have_conflict }}
-      Comment: {{ Comment }}
-      Request type: {{ Request_type }}
-
-      Sincerely,
-      The form tool
-
+    # Required: form inputs. Supported types: text, yesno.
     widgets:
-
-      - column: Have_conflict
-        label: "A conflict of interest exists:"
+      - column: Confirmed
+        label: "Do you confirm?"
         type: yesno
-        
-      - column: Comment
-        label: "Any comments? (optional)"
-        type: text
-        optional: true
 
-  student-request:
-    grist_root_url:  https://scicomp-grist.cs.illinois.edu
-    grist_api_key_file: /home/andreas/.grist-uiuc-api-key
-    grist_doc_id: s7VzXiAHXbwgivucYprb6z
-
-    # Optional, only effective if both are provided.
-    notify_from: andreask@illinois.edu
-    notify_to: andreask@illinois.edu
-
-    table: Student_requests
-    key_column: "Key"
-    response_time_column: "Last_response"
-    timezone: America/Chicago
-    allow_resubmit: true
-
-    notify_subject: >
-
-      FAIR{{ CaseID }}: Student members available
-
-    notify_email: |
-
-      Dear notification recipient,
-
-      Student members are available for FAIR{{ CaseID }}:
-
-      Primary: {{ Primary_Email }}
-      Backup: {{ Backup_Email }}
-      Comment: {{ Comment }}
-
-      Sincerely,
-      The form tool
-
-    header_markdown: |
-
-      # Student Committee Members for FAIR{{ CaseID }}
-
-      **Appellant(s):** {{ Case_Appellants }}<br>
-      {% if Case_Hearing_start %}
-      **Hearing time:** {{ Case_Hearing_start | format_timestamp("%B %d %I:%M %p") }}
-      {% else %}
-      **Hearing time:** (none?)
-      {% endif %}
-
-      Notes:
-
-      - This form allows for resubmission. Simply revisit the same link
-        to update answers.
-      - All fields are optional.
-      - Need to remove committee members? Simply delete them and resubmit.
-
-    widgets:
-
-      - column: Primary_Email
-        label: "Email address of primary student member:"
-        type: text
-        optional: true
-
-      - column: Backup_Email
-        label: "Email address of backup student member:"
-        type: text
-        optional: true
-
-      - column: Comment
-        label: "Any comments?"
+      - column: Notes
+        label: "Additional notes"
         type: text
         optional: true
