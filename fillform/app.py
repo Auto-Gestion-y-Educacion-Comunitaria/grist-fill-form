@@ -33,10 +33,15 @@ YAML_SCHEMA = Map({
     "forms": MapPattern(
         Str(),
         Map({
-            "grist_root_url": Str(),
-            "grist_api_key_file": Str(),
-            "grist_doc_id": Str(),
-
+            Optional(
+                "grist_root_url", default=os.getenv("GRIST_ROOT_URL", None)
+            ): Str(),
+            Optional(
+                "grist_api_key_file", default=os.getenv("GRIST_API_KEY_FILE", None)
+            ): Str(),
+            Optional(
+                "grist_doc_id", default=os.getenv("GRIST_DOC_ID", None)
+            ): Str(),
             "table": Str(),
             "key_column": Str(),
             Optional("response_time_column"): Str(),
@@ -65,7 +70,8 @@ YAML_SCHEMA = Map({
 
 
 app = Flask(__name__)
-app.secret_key = os.environ["SECRET_KEY"]
+with open(os.environ["GRIST_FILLFORM_KEY_FILE"]) as f:
+    app.secret_key = f.read().strip()
 
 
 def get_config() -> dict[str, Any]:

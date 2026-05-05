@@ -26,6 +26,18 @@ show data existing in the row to the user, to help them answer.
 
 Forms are public and require no authentication beyond knowledge of the `KEY`.
 
+
+## Setup
+
+1. Get an [API key](https://support.getgrist.com/rest-api/#authentication) for your Grist account and save it to a file,
+e.g. `.secrets/api-key`.
+
+1. Write a secret key for the Flask app to a file, e.g. `echo "CHANGE_ME" > .secrets/flask-key`.
+
+1. Copy `template.env` to `.env` and fill in the values. The `dev.sh` script will load these variables into the environment when running the app locally. For production, you can set these environment variables in your deployment configuration.
+
+1. Customize the form configuration in your `config.yml`.
+
 To run, first run `uv sync` (see [uv
 docs](https://docs.astral.sh/uv/)), then run `dev.sh`. Generalize/deploy
 from there.
